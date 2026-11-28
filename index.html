@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bài tập 35b - Đồng hồ đếm ngược</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --accent-color: #38bdf8;
+            --danger-color: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .timer-container {
+            background-color: var(--card-bg);
+            padding: 40px 50px;
+            border-radius: 20px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            max-width: 450px;
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .timer-display {
+            font-size: 5.5rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums; /* Giữ độ rộng số cố định, không bị giật khung hình */
+            margin: 25px 0;
+            color: var(--accent-color);
+            transition: color 0.3s ease;
+        }
+
+        /* Hiệu ứng Animation cảnh báo khi thời gian dưới 1 phút (< 60s) */
+        .timer-display.warning {
+            color: var(--danger-color);
+            animation: pulseWarning 1s infinite ease-in-out;
+        }
+
+        @keyframes pulseWarning {
+            0% {
+                transform: scale(1);
+                text-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
+            }
+            50% {
+                transform: scale(1.08);
+                text-shadow: 0 0 25px rgba(239, 68, 68, 0.8);
+            }
+            100% {
+                transform: scale(1);
+                text-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
+            }
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-start { background-color: #10b981; color: white; }
+        .btn-start:hover { background-color: #059669; }
+
+        .btn-pause { background-color: #f59e0b; color: white; }
+        .btn-pause:hover { background-color: #d97706; }
+
+        .btn-reset { background-color: #64748b; color: white; }
+        .btn-reset:hover { background-color: #475569; }
+
+        /* Nút test nhanh mốc 1 phút 05 giây để dễ kiểm tra animation & modal */
+        .btn-test {
+            margin-top: 15px;
+            background-color: transparent;
+            border: 1px dashed #64748b;
+            color: #94a3b8;
+            font-size: 0.85rem;
+            padding: 8px 16px;
+        }
+        .btn-test:hover {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        /* Custom Modal Alert */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(4px);
+            display: none; /* Ẩn mặc định */
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background: var(--card-bg);
+            padding: 35px;
+            border-radius: 16px;
+            text-align: center;
+            max-width: 380px;
+            width: 90%;
+            border: 2px solid var(--danger-color);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+            animation: slideUp 0.3s ease;
+        }
+
+        .modal-icon {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+        }
+
+        .modal-box h2 {
+            color: var(--danger-color);
+            margin-bottom: 10px;
+            font-size: 1.6rem;
+        }
+
+        .modal-box p {
+            color: #cbd5e1;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .btn-close-modal {
+            background-color: var(--danger-color);
+            color: white;
+            width: 100%;
+        }
+        .btn-close-modal:hover {
+            background-color: #dc2626;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="timer-container">
+        <h1>Countdown Timer</h1>
+        <div id="display" class="timer-display">10:00</div>
+        
+        <div class="controls">
+            <button id="startBtn" class="btn-start">Bắt đầu</button>
+            <button id="pauseBtn" class="btn-pause">Tạm dừng</button>
+            <button id="resetBtn" class="btn-reset">Đặt lại</button>
+        </div>
+
+        <button id="testBtn" class="btn-test">Test nhanh (01:05)</button>
+    </div>
+
+    <!-- Modal Alert khi hết thời gian -->
+    <div id="timeUpModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-icon">⏰</div>
+            <h2>Hết thời gian!</h2>
+            <p>Đồng hồ đếm ngược 10 phút đã kết thúc.</p>
+            <button id="closeModalBtn" class="btn-close-modal">Đóng & Đặt lại</button>
+        </div>
+    </div>
+
+    <script>
+        const INITIAL_TIME = 10 * 60; // 10 phút = 600 giây
+        let timeLeft = INITIAL_TIME;
+        let timerInterval = null; // Biến lưu trữ ID của setInterval
+
+        const displayEl = document.getElementById('display');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const testBtn = document.getElementById('testBtn');
+        const timeUpModal = document.getElementById('timeUpModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+
+        // Hàm định dạng giây sang MM:SS
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        // Cập nhật giao diện và kiểm tra điều kiện dưới 1 phút
+        function updateUI() {
+            displayEl.textContent = formatTime(timeLeft);
+
+            // Thêm/xóa class animation khi thời gian dưới 60 giây và lớn hơn 0
+            if (timeLeft < 60 && timeLeft > 0) {
+                displayEl.classList.add('warning');
+            } else {
+                displayEl.classList.remove('warning');
+            }
+        }
+
+        // Hàm dọn dẹp interval an toàn tránh rò rỉ bộ nhớ
+        function stopTimer() {
+            if (timerInterval !== null) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        // Bắt đầu đếm ngược
+        function startTimer() {
+            // Ngăn chặn tạo nhiều interval chạy song song nếu bấm "Bắt đầu" liên tục
+            if (timerInterval !== null || timeLeft <= 0) return;
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateUI();
+
+                if (timeLeft <= 0) {
+                    stopTimer();
+                    timeUpModal.classList.add('active'); // Hiển thị modal alert
+                }
+            }, 1000);
+        }
+
+        // Đặt lại đồng hồ
+        function resetTimer(seconds = INITIAL_TIME) {
+            stopTimer();
+            timeLeft = seconds;
+            updateUI();
+        }
+
+        // Gán sự kiện cho các nút
+        startBtn.addEventListener('click', startTimer);
+        pauseBtn.addEventListener('click', stopTimer);
+        resetBtn.addEventListener('click', () => resetTimer(INITIAL_TIME));
+        
+        // Nút test nhanh từ 01:05 để quan sát chuyển đổi animation lúc 00:59 và modal lúc 00:00
+        testBtn.addEventListener('click', () => {
+            resetTimer(65);
+            startTimer();
+        });
+
+        closeModalBtn.addEventListener('click', () => {
+            timeUpModal.classList.remove('active');
+            resetTimer(INITIAL_TIME);
+        });
+
+        // Dọn dẹp bộ nhớ khi người dùng rời khỏi hoặc tải lại trang
+        window.addEventListener('beforeunload', stopTimer);
+
+        // Khởi tạo hiển thị ban đầu
+        updateUI();
+    </script>
+</body>
+</html>
